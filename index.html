@@ -1,0 +1,143 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+  <title>Ezmora Realty Smart Dialer</title>
+  <style>
+    body {
+      background: black;
+      color: gold;
+      font-family: Arial;
+      text-align: center;
+      padding: 20px;
+    }
+    input, select, button {
+      padding: 10px;
+      margin: 8px;
+      width: 85%;
+      border-radius: 6px;
+      border: none;
+    }
+    button {
+      background: gold;
+      color: black;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    #timer {
+      font-size: 26px;
+      margin: 15px;
+    }
+    #clientName {
+      font-size: 18px;
+      margin: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<h2>📞 Ezmora Realty Caller Panel</h2>
+
+<input type="text" id="number" placeholder="Enter Client Number">
+
+<div id="clientName"></div>
+
+<button onclick="searchClient()">Search Client</button>
+
+<h3 id="timer">00:00</h3>
+
+<button onclick="startCall()">Start Call</button>
+<button onclick="endCall()">End Call</button>
+
+<select id="status">
+  <option>Interested</option>
+  <option>Follow Up</option>
+  <option>Not Interested</option>
+  <option>Busy</option>
+  <option>Switch Off</option>
+</select>
+
+<input type="text" id="notes" placeholder="Notes">
+
+<button onclick="saveCall()">Save Log</button>
+
+<script>
+let startTime;
+let timerInterval;
+let clientName = "";
+
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxhwWynzkT9gFNFg_rv1nqD6AgpFSJCx-y3zOzPuG4YVjbJAkZwS6LsTF1MuF2twoPa/exec";
+
+function searchClient() {
+  let number = document.getElementById("number").value;
+
+  fetch(SCRIPT_URL, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({action: "search", number: number})
+  })
+  .then(res => res.json())
+  .then(data => {
+    if (data.found) {
+      clientName = data.name;
+      document.getElementById("clientName").innerText = "Name: " + clientName;
+    } else {
+      document.getElementById("clientName").innerText = "Client Not Found";
+    }
+  })
+  .catch(err => alert("Search Error ⚠ Check Deployment Access"));
+}
+
+function startCall() {
+  let number = document.getElementById("number").value;
+  if (!number) {
+    alert("Number daalo pehle");
+    return;
+  }
+  startTime = new Date();
+  timerInterval = setInterval(updateTimer, 1000);
+  window.location.href = "tel:" + number;
+}
+
+function updateTimer() {
+  let now = new Date();
+  let diff = Math.floor((now - startTime) / 1000);
+  let min = Math.floor(diff / 60);
+  let sec = diff % 60;
+  document.getElementById("timer").innerText =
+    (min < 10 ? "0" : "") + min + ":" +
+    (sec < 10 ? "0" : "") + sec;
+}
+
+function endCall() {
+  clearInterval(timerInterval);
+}
+
+function saveCall() {
+  if (!startTime) {
+    alert("Start Call pehle dabao");
+    return;
+  }
+
+  let duration = Math.floor((new Date() - startTime) / 1000);
+
+  fetch(SCRIPT_URL, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      action: "save",
+      name: clientName,
+      number: document.getElementById("number").value,
+      duration: duration,
+      status: document.getElementById("status").value,
+      notes: document.getElementById("notes").value
+    })
+  });
+
+  alert("Call Logged ✅");
+  document.getElementById("timer").innerText = "00:00";
+  document.getElementById("notes").value = "";
+}
+</script>
+
+</body>
+</html>
